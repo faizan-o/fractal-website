@@ -1,37 +1,38 @@
 # Fractal Library
 
-A small website where teachers upload Fractal courses (`.fractal` files) and students download them.
+A website where teachers upload Fractal courses (`.fractal` files) and students download them. Built with Next.js and MongoDB, made to be hosted for free on Vercel.
 
-- **Upload:** pick or drop a `.fractal` file, type your name, press Upload. The page reads the course's title, subject, level and size from the file itself.
+- **Upload:** pick or drop a `.fractal` file, type your name, press Upload. The site reads the course's title, subject, level and size from the file itself.
 - **Download:** search or filter by subject, then press Download. Open the file in Fractal with **Import course**.
 
 ## How it works
 
 ```
-Browser (public/)  ──HTTP──>  server.js (Node + Express)  ──>  MongoDB
+Browser  ──>  Next.js on Vercel  ──>  MongoDB Atlas
+              app/page.js            (the courses collection)
+              app/api/...
 ```
 
-The browser never talks to MongoDB itself, because that would expose the database password to every visitor. `server.js` serves the page and is the only part that knows the password.
-
-| Address | What it does |
+| File | What it does |
 |---|---|
-| `GET /api/courses` | Lists every course (without the file contents) |
-| `POST /api/courses` | Uploads a course: `{ "uploader": "Name", "content": "<the file's text>" }` |
-| `GET /api/courses/:id/download` | Downloads the file and adds 1 to its download count |
+| `app/page.js`, `components/Library.js` | The page: the upload panel and the course list |
+| `app/api/courses/route.js` | `GET` lists every course, `POST` uploads one |
+| `app/api/courses/[id]/download/route.js` | Sends the file and adds 1 to its download count |
+| `lib/db.js` | The connection to MongoDB. Only server code uses it, so the password never reaches the browser. |
+| `lib/course.js` | Reads a course's details from its file, and the limits |
 
-Limits: 8 MB per file, 20 uploads per visitor per hour.
+Limits: 4 MB per file (Vercel refuses larger uploads), 20 uploads per visitor per hour.
 
-## 1. Create the database (MongoDB Atlas, free)
+## 1. Create the database (MongoDB Atlas, free, no card)
 
 1. Sign up at [mongodb.com/atlas](https://www.mongodb.com/atlas) and create a free **M0** cluster.
-2. **Database Access:** add a database user with a password.
-3. **Network Access:** add `0.0.0.0/0` so your host can reach it.
-4. **Connect › Drivers:** copy the connection string and put your password in it.
+2. **Database Access:** add a database user. Give it a password of only letters and numbers, because symbols like `@ # / :` break the connection string.
+3. **Network Access:** add `0.0.0.0/0` (allow access from anywhere) and wait until it shows **Active**. Vercel has no fixed address, so this is needed.
+4. **Connect › Drivers:** copy the connection string and put your password in it, without the `< >`.
 
 ## 2. Run it on your own computer
 
 ```powershell
-cd website
 npm install
 copy .env.example .env      # then paste your connection string into .env
 npm run dev
@@ -39,16 +40,16 @@ npm run dev
 
 Open <http://localhost:3000>.
 
-## 3. Put it online (Render, free)
+## 3. Put it online (Vercel, free, no card)
 
-1. Push the repository to GitHub.
-2. On [render.com](https://render.com) choose **New › Web Service** and pick the repository.
-3. Settings: **Root directory** `website`, **Build command** `npm install`, **Start command** `npm start`.
-4. Under **Environment**, add `MONGODB_URI` with your connection string.
+1. Push this repository to GitHub.
+2. Sign in at [vercel.com](https://vercel.com) with GitHub and choose **Add New › Project**, then import the repository. Vercel recognises Next.js by itself.
+3. Under **Environment Variables**, add `MONGODB_URI` (your connection string) and `DB_NAME` = `fractal`.
+4. Press **Deploy**. You get an address like `fractal-library.vercel.app`. Every push to GitHub updates the site.
 
-On the free plan the site sleeps after about 15 minutes without visitors, so the first visit after that can take up to a minute.
+If the page says it could not load the courses, open the project in Vercel › **Logs**: the database error is there (usually Network Access or a wrong password).
 
 ## Settings
 
-- To show a **Get Fractal for Windows** button, put your installer's link in `APP_DOWNLOAD_URL` at the top of `public/app.js`.
+- To show a **Get Fractal for Windows** button, set `NEXT_PUBLIC_APP_DOWNLOAD_URL` to your installer's link (in `.env` and in Vercel), then redeploy.
 - To delete a course, remove its document from the `courses` collection in Atlas (**Browse Collections**). The site has no delete button, because anyone can upload.

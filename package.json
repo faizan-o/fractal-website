@@ -1,16 +1,20 @@
 {
   "name": "fractal-library",
-  "version": "1.0.0",
+  "version": "2.0.0",
+  "private": true,
   "description": "Share Fractal courses: teachers upload .fractal files, students download them.",
-  "type": "module",
-  "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --env-file-if-exists=.env --watch server.js"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20.9"
+  },
   "dependencies": {
-    "express": "^5.1.0",
-    "mongodb": "^6.10.0"
+    "mongodb": "^7.10.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
